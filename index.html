@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Çarkıfelek - Çekiliş</title>
+    <title>Çarkıfelek - Spin the Wheel</title>
     <style>
       * {
         margin: 0;
@@ -146,11 +146,49 @@
         box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
       }
 
+      .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .panel-header h1 {
+        margin-bottom: 0;
+      }
+
       h1 {
         color: #e94560;
         text-align: center;
         margin-bottom: 20px;
-        font-size: 24px;
+        font-size: 22px;
+      }
+
+      .lang-switcher {
+        display: flex;
+        gap: 5px;
+      }
+
+      .lang-btn {
+        padding: 5px 10px;
+        font-size: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      .lang-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+      }
+
+      .lang-btn.active {
+        background: #e94560;
+        color: white;
+        border-color: #e94560;
       }
 
       .input-group {
@@ -554,7 +592,15 @@
       </div>
 
       <div class="panel">
-        <h1>🎡 Çarkıfelek Çekiliş</h1>
+        <div class="panel-header">
+          <h1 id="title">🎡 Çarkıfelek</h1>
+          <div class="lang-switcher">
+            <button class="lang-btn active" onclick="setLanguage('tr')">
+              TR
+            </button>
+            <button class="lang-btn" onclick="setLanguage('en')">EN</button>
+          </div>
+        </div>
 
         <div class="input-group">
           <input
@@ -571,46 +617,48 @@
             max="10"
             title="Ağırlık (1-10)"
           />
-          <button class="btn-add" onclick="addName()">Ekle</button>
+          <button class="btn-add" id="btnAdd" onclick="addName()">Ekle</button>
         </div>
-        <div class="input-hint">
+        <div class="input-hint" id="inputHint">
           Ağırlık: 1-10 arası (yüksek = daha fazla şans)
         </div>
 
         <div class="bulk-add-container" id="bulkAddContainer">
-          <button class="btn-bulk-toggle" onclick="toggleBulkAdd()">
+          <button
+            class="btn-bulk-toggle"
+            id="btnBulkToggle"
+            onclick="toggleBulkAdd()"
+          >
             + Toplu İsim Ekle
           </button>
           <div class="bulk-add-area" id="bulkAddArea" style="display: none">
-            <textarea
-              id="bulkInput"
-              placeholder="Her satıra bir isim yazın veya virgülle ayırın...
-
-Örnek:
-Ali
-Veli
-Ayşe, Fatma, Mehmet"
-              rows="4"
-            ></textarea>
-            <button class="btn-bulk-add" onclick="addBulkNames()">
+            <textarea id="bulkInput" rows="4"></textarea>
+            <button
+              class="btn-bulk-add"
+              id="btnBulkAdd"
+              onclick="addBulkNames()"
+            >
               Hepsini Ekle
             </button>
           </div>
         </div>
 
         <div class="names-list" id="namesList">
-          <div class="empty-message">Henüz isim eklenmedi</div>
+          <div class="empty-message" id="emptyMessage">
+            Henüz isim eklenmedi
+          </div>
         </div>
 
         <div class="total-weight" id="totalWeight" style="display: none">
-          Toplam ağırlık: <span id="totalWeightValue">0</span>
+          <span id="totalWeightLabel">Toplam ağırlık:</span>
+          <span id="totalWeightValue">0</span>
         </div>
 
         <button class="btn-spin" id="spinBtn" onclick="spin()" disabled>
           🎲 ÇEVİR!
         </button>
 
-        <button class="btn-clear" onclick="clearAll()">
+        <button class="btn-clear" id="btnClear" onclick="clearAll()">
           🗑️ Tümünü Temizle
         </button>
       </div>
@@ -618,13 +666,104 @@ Ayşe, Fatma, Mehmet"
 
     <div class="result-modal" id="resultModal">
       <div class="result-content">
-        <h2>🎉 Kazanan 🎉</h2>
+        <h2 id="winnerTitle">🎉 Kazanan 🎉</h2>
         <div class="winner-name" id="winnerName"></div>
-        <button class="btn-close" onclick="closeModal()">Tamam</button>
+        <button class="btn-close" id="btnClose" onclick="closeModal()">
+          Tamam
+        </button>
       </div>
     </div>
 
     <script>
+      // Çoklu dil desteği
+      const translations = {
+        tr: {
+          title: "🎡 Çarkıfelek",
+          placeholder: "İsim girin...",
+          weightTitle: "Ağırlık (1-10)",
+          add: "Ekle",
+          inputHint: "Ağırlık: 1-10 arası (yüksek = daha fazla şans)",
+          bulkToggleOpen: "+ Toplu İsim Ekle",
+          bulkToggleClose: "- Toplu Eklemeyi Kapat",
+          bulkPlaceholder:
+            "Her satıra bir isim yazın veya virgülle ayırın...\n\nÖrnek:\nAli\nVeli\nAyşe, Fatma, Mehmet",
+          bulkAdd: "Hepsini Ekle",
+          emptyMessage: "Henüz isim eklenmedi",
+          totalWeight: "Toplam ağırlık:",
+          spin: "🎲 ÇEVİR!",
+          clearAll: "🗑️ Tümünü Temizle",
+          winner: "🎉 Kazanan 🎉",
+          ok: "Tamam",
+          addNames: "İsim ekleyin",
+        },
+        en: {
+          title: "🎡 Spin the Wheel",
+          placeholder: "Enter name...",
+          weightTitle: "Weight (1-10)",
+          add: "Add",
+          inputHint: "Weight: 1-10 (higher = more chance)",
+          bulkToggleOpen: "+ Bulk Add Names",
+          bulkToggleClose: "- Close Bulk Add",
+          bulkPlaceholder:
+            "Enter one name per line or separate with commas...\n\nExample:\nAlice\nBob\nCharlie, David, Eve",
+          bulkAdd: "Add All",
+          emptyMessage: "No names added yet",
+          totalWeight: "Total weight:",
+          spin: "🎲 SPIN!",
+          clearAll: "🗑️ Clear All",
+          winner: "🎉 Winner 🎉",
+          ok: "OK",
+          addNames: "Add names",
+        },
+      };
+
+      let currentLang = localStorage.getItem("wheelLang") || "tr";
+
+      function setLanguage(lang) {
+        currentLang = lang;
+        localStorage.setItem("wheelLang", lang);
+
+        // Buton aktifliğini güncelle
+        document.querySelectorAll(".lang-btn").forEach((btn) => {
+          btn.classList.remove("active");
+          if (btn.textContent === lang.toUpperCase()) {
+            btn.classList.add("active");
+          }
+        });
+
+        // HTML lang attribute güncelle
+        document.documentElement.lang = lang;
+
+        // Metinleri güncelle
+        const t = translations[lang];
+        document.getElementById("title").textContent = t.title;
+        document.getElementById("nameInput").placeholder = t.placeholder;
+        document.getElementById("weightInput").title = t.weightTitle;
+        document.getElementById("btnAdd").textContent = t.add;
+        document.getElementById("inputHint").textContent = t.inputHint;
+        document.getElementById("bulkInput").placeholder = t.bulkPlaceholder;
+        document.getElementById("btnBulkAdd").textContent = t.bulkAdd;
+        document.getElementById("spinBtn").textContent = t.spin;
+        document.getElementById("btnClear").textContent = t.clearAll;
+        document.getElementById("winnerTitle").textContent = t.winner;
+        document.getElementById("btnClose").textContent = t.ok;
+
+        // Bulk toggle butonunu güncelle
+        const bulkArea = document.getElementById("bulkAddArea");
+        const toggleBtn = document.getElementById("btnBulkToggle");
+        if (bulkArea.style.display === "none") {
+          toggleBtn.textContent = t.bulkToggleOpen;
+        } else {
+          toggleBtn.textContent = t.bulkToggleClose;
+        }
+
+        // Total weight label
+        document.getElementById("totalWeightLabel").textContent = t.totalWeight;
+
+        // Listeyi güncelle
+        updateUI();
+      }
+
       let entries = [];
       let isSpinning = false;
       let currentRotation = 0;
@@ -743,13 +882,15 @@ Ayşe, Fatma, Mehmet"
 
       function toggleBulkAdd() {
         const bulkArea = document.getElementById("bulkAddArea");
-        const toggleBtn = document.querySelector(".btn-bulk-toggle");
+        const toggleBtn = document.getElementById("btnBulkToggle");
+        const t = translations[currentLang];
+
         if (bulkArea.style.display === "none") {
           bulkArea.style.display = "block";
-          toggleBtn.textContent = "- Toplu Eklemeyi Kapat";
+          toggleBtn.textContent = t.bulkToggleClose;
         } else {
           bulkArea.style.display = "none";
-          toggleBtn.textContent = "+ Toplu İsim Ekle";
+          toggleBtn.textContent = t.bulkToggleOpen;
         }
       }
 
@@ -824,9 +965,10 @@ Ayşe, Fatma, Mehmet"
       }
 
       function updateUI() {
+        const t = translations[currentLang];
+
         if (entries.length === 0) {
-          namesList.innerHTML =
-            '<div class="empty-message">Henüz isim eklenmedi</div>';
+          namesList.innerHTML = `<div class="empty-message">${t.emptyMessage}</div>`;
           totalWeightDiv.style.display = "none";
         } else {
           namesList.innerHTML = entries
@@ -854,6 +996,7 @@ Ayşe, Fatma, Mehmet"
       }
 
       function drawWheel() {
+        const t = translations[currentLang];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         if (entries.length === 0) {
@@ -867,8 +1010,7 @@ Ayşe, Fatma, Mehmet"
           ctx.font = "bold 22px Segoe UI";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          // Metni merkez dairenin üstüne yazma, biraz yukarı kaydır
-          ctx.fillText("İsim ekleyin", centerX, centerY - 70);
+          ctx.fillText(t.addNames, centerX, centerY - 70);
           return;
         }
 
@@ -1076,7 +1218,7 @@ Ayşe, Fatma, Mehmet"
             }
           }
 
-          // Yeni dilime geçtiyse ses çal ve ok titrет
+          // Yeni dilime geçtiyse ses çal ve ok titre
           if (currentSegment !== lastSegmentIndex && lastSegmentIndex !== -1) {
             playTickSound();
             // Ok titremesi
@@ -1145,6 +1287,11 @@ Ayşe, Fatma, Mehmet"
           }, i * 30);
         }
       }
+
+      // Sayfa yüklendiğinde dili ayarla
+      document.addEventListener("DOMContentLoaded", () => {
+        setLanguage(currentLang);
+      });
 
       // Initialize
       updateUI();
