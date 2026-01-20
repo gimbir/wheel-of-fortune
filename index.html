@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Çarkıfelek - Çekiliş</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(
+          135deg,
+          #1a1a2e 0%,
+          #16213e 50%,
+          #0f3460 100%
+        );
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        display: flex;
+        gap: 40px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .wheel-container {
+        position: relative;
+        width: 520px;
+        height: 520px;
+      }
+
+      .wheel-outer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 12px #e94560,
+          0 0 0 18px #0f3460,
+          0 0 50px rgba(233, 69, 96, 0.5);
+      }
+
+      .wheel-canvas {
+        width: 500px;
+        height: 500px;
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+      }
+
+      .wheel-canvas.spinning {
+        animation: pulse 0.1s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.1);
+        }
+      }
+
+      .pointer {
+        position: absolute;
+        top: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 28px solid transparent;
+        border-right: 28px solid transparent;
+        border-top: 55px solid #e94560;
+        z-index: 10;
+        filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.5));
+        transform-origin: center top;
+      }
+
+      .pointer.tick {
+        animation: pointerTick 0.1s ease-out;
+      }
+
+      @keyframes pointerTick {
+        0% {
+          transform: translateX(-50%) rotate(0deg);
+        }
+        30% {
+          transform: translateX(-50%) rotate(8deg);
+        }
+        100% {
+          transform: translateX(-50%) rotate(0deg);
+        }
+      }
+
+      .pointer::after {
+        content: "";
+        position: absolute;
+        top: -53px;
+        left: -17px;
+        border-left: 17px solid transparent;
+        border-right: 17px solid transparent;
+        border-top: 34px solid #ff6b81;
+      }
+
+      .center-circle {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(145deg, #e94560, #c73e54);
+        border-radius: 50%;
+        box-shadow:
+          0 5px 20px rgba(0, 0, 0, 0.4),
+          inset 0 2px 10px rgba(255, 255, 255, 0.2);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 32px;
+        color: white;
+      }
+
+      .panel {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 30px;
+        width: 350px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      }
+
+      h1 {
+        color: #e94560;
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 24px;
+      }
+
+      .input-group {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        min-width: 120px;
+        padding: 10px 12px;
+        border: none;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 14px;
+        outline: none;
+        transition: box-shadow 0.3s;
+      }
+
+      input[type="text"]:focus {
+        box-shadow: 0 0 15px rgba(233, 69, 96, 0.5);
+      }
+
+      input[type="number"] {
+        width: 55px;
+        padding: 10px 6px;
+        border: none;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 14px;
+        outline: none;
+        text-align: center;
+        flex-shrink: 0;
+      }
+
+      input[type="number"]:focus {
+        box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+      }
+
+      button {
+        padding: 12px 20px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: bold;
+        transition: all 0.3s;
+      }
+
+      .btn-add {
+        background: linear-gradient(145deg, #e94560, #c73e54);
+        color: white;
+        padding: 10px 15px;
+        flex-shrink: 0;
+      }
+
+      .btn-add:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+      }
+
+      .btn-spin {
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(145deg, #00d9ff, #00a8cc);
+        color: white;
+        font-size: 18px;
+        margin-top: 20px;
+      }
+
+      .bulk-add-container {
+        margin-bottom: 15px;
+      }
+
+      .btn-bulk-toggle {
+        width: 100%;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.7);
+        border: 1px dashed rgba(255, 255, 255, 0.3);
+        font-size: 13px;
+      }
+
+      .btn-bulk-toggle:hover {
+        background: rgba(255, 255, 255, 0.15);
+        color: white;
+      }
+
+      .bulk-add-area {
+        margin-top: 10px;
+        animation: slideDown 0.3s ease;
+      }
+
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .bulk-add-area textarea {
+        width: 100%;
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        font-size: 13px;
+        font-family: inherit;
+        resize: vertical;
+        min-height: 80px;
+        outline: none;
+      }
+
+      .bulk-add-area textarea:focus {
+        box-shadow: 0 0 15px rgba(233, 69, 96, 0.3);
+      }
+
+      .btn-bulk-add {
+        width: 100%;
+        margin-top: 8px;
+        padding: 10px;
+        background: linear-gradient(145deg, #9b59b6, #8e44ad);
+        color: white;
+      }
+
+      .btn-bulk-add:hover {
+        box-shadow: 0 5px 15px rgba(155, 89, 182, 0.4);
+      }
+
+      .btn-spin:hover:not(:disabled) {
+        transform: scale(1.02);
+        box-shadow: 0 5px 20px rgba(0, 217, 255, 0.4);
+      }
+
+      .btn-spin:disabled {
+        background: #666;
+        cursor: not-allowed;
+      }
+
+      .btn-clear {
+        width: 100%;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        margin-top: 10px;
+      }
+
+      .btn-clear:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .names-list {
+        max-height: 250px;
+        overflow-y: auto;
+        margin-bottom: 10px;
+      }
+
+      .name-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        margin-bottom: 8px;
+        color: white;
+        animation: slideIn 0.3s ease;
+        gap: 10px;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateX(-20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      .name-item .color-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .name-item .name-text {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .name-item .weight-display {
+        background: rgba(0, 217, 255, 0.3);
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        color: #00d9ff;
+        min-width: 70px;
+        text-align: center;
+      }
+
+      .name-item .weight-controls {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .name-item .weight-btn {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        font-size: 16px;
+        line-height: 1;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .name-item .weight-btn:hover {
+        background: rgba(255, 255, 255, 0.4);
+      }
+
+      .name-item .delete-btn {
+        background: none;
+        border: none;
+        color: #e94560;
+        cursor: pointer;
+        font-size: 18px;
+        padding: 0 5px;
+        transition: transform 0.2s;
+      }
+
+      .name-item .delete-btn:hover {
+        transform: scale(1.2);
+      }
+
+      .input-hint {
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 12px;
+        margin-bottom: 15px;
+        text-align: center;
+      }
+
+      .result-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        animation: fadeIn 0.5s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .result-content {
+        background: linear-gradient(145deg, #1a1a2e, #16213e);
+        padding: 50px;
+        border-radius: 30px;
+        text-align: center;
+        box-shadow: 0 0 50px rgba(233, 69, 96, 0.5);
+        animation: bounceIn 0.5s ease;
+      }
+
+      @keyframes bounceIn {
+        0% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        70% {
+          transform: scale(1.1);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .result-content h2 {
+        color: #00d9ff;
+        font-size: 24px;
+        margin-bottom: 20px;
+      }
+
+      .winner-name {
+        color: #e94560;
+        font-size: 48px;
+        font-weight: bold;
+        margin-bottom: 30px;
+        text-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        animation: glow 1s ease-in-out infinite alternate;
+      }
+
+      @keyframes glow {
+        from {
+          text-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        to {
+          text-shadow:
+            0 0 40px rgba(233, 69, 96, 0.8),
+            0 0 60px rgba(233, 69, 96, 0.5);
+        }
+      }
+
+      .btn-close {
+        background: linear-gradient(145deg, #e94560, #c73e54);
+        color: white;
+        padding: 15px 40px;
+        font-size: 16px;
+      }
+
+      .confetti {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        top: -10px;
+        animation: fall linear forwards;
+        z-index: 101;
+      }
+
+      @keyframes fall {
+        to {
+          top: 100vh;
+          transform: rotate(720deg);
+        }
+      }
+
+      .empty-message {
+        color: rgba(255, 255, 255, 0.5);
+        text-align: center;
+        padding: 20px;
+        font-style: italic;
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #e94560;
+        border-radius: 3px;
+      }
+
+      .total-weight {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 12px;
+        text-align: center;
+        margin-top: 10px;
+        padding: 8px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+      }
+
+      .total-weight span {
+        color: #00d9ff;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="wheel-container">
+        <div class="wheel-outer"></div>
+        <div class="pointer"></div>
+        <canvas
+          class="wheel-canvas"
+          id="wheel"
+          width="500"
+          height="500"
+        ></canvas>
+        <div class="center-circle">🎯</div>
+      </div>
+
+      <div class="panel">
+        <h1>🎡 Çarkıfelek Çekiliş</h1>
+
+        <div class="input-group">
+          <input
+            type="text"
+            id="nameInput"
+            placeholder="İsim girin..."
+            maxlength="20"
+          />
+          <input
+            type="number"
+            id="weightInput"
+            value="1"
+            min="1"
+            max="10"
+            title="Ağırlık (1-10)"
+          />
+          <button class="btn-add" onclick="addName()">Ekle</button>
+        </div>
+        <div class="input-hint">
+          Ağırlık: 1-10 arası (yüksek = daha fazla şans)
+        </div>
+
+        <div class="bulk-add-container" id="bulkAddContainer">
+          <button class="btn-bulk-toggle" onclick="toggleBulkAdd()">
+            + Toplu İsim Ekle
+          </button>
+          <div class="bulk-add-area" id="bulkAddArea" style="display: none">
+            <textarea
+              id="bulkInput"
+              placeholder="Her satıra bir isim yazın veya virgülle ayırın...
+
+Örnek:
+Ali
+Veli
+Ayşe, Fatma, Mehmet"
+              rows="4"
+            ></textarea>
+            <button class="btn-bulk-add" onclick="addBulkNames()">
+              Hepsini Ekle
+            </button>
+          </div>
+        </div>
+
+        <div class="names-list" id="namesList">
+          <div class="empty-message">Henüz isim eklenmedi</div>
+        </div>
+
+        <div class="total-weight" id="totalWeight" style="display: none">
+          Toplam ağırlık: <span id="totalWeightValue">0</span>
+        </div>
+
+        <button class="btn-spin" id="spinBtn" onclick="spin()" disabled>
+          🎲 ÇEVİR!
+        </button>
+
+        <button class="btn-clear" onclick="clearAll()">
+          🗑️ Tümünü Temizle
+        </button>
+      </div>
+    </div>
+
+    <div class="result-modal" id="resultModal">
+      <div class="result-content">
+        <h2>🎉 Kazanan 🎉</h2>
+        <div class="winner-name" id="winnerName"></div>
+        <button class="btn-close" onclick="closeModal()">Tamam</button>
+      </div>
+    </div>
+
+    <script>
+      let entries = [];
+      let isSpinning = false;
+      let currentRotation = 0;
+
+      const colors = [
+        "#e94560",
+        "#00d9ff",
+        "#f39c12",
+        "#2ecc71",
+        "#9b59b6",
+        "#1abc9c",
+        "#e74c3c",
+        "#3498db",
+        "#ff6b6b",
+        "#4ecdc4",
+        "#45b7d1",
+        "#96ceb4",
+        "#f8b500",
+        "#7f8c8d",
+        "#fd79a8",
+        "#a29bfe",
+      ];
+
+      const canvas = document.getElementById("wheel");
+      const ctx = canvas.getContext("2d");
+      const nameInput = document.getElementById("nameInput");
+      const weightInput = document.getElementById("weightInput");
+      const namesList = document.getElementById("namesList");
+      const spinBtn = document.getElementById("spinBtn");
+      const resultModal = document.getElementById("resultModal");
+      const winnerNameEl = document.getElementById("winnerName");
+      const totalWeightDiv = document.getElementById("totalWeight");
+      const totalWeightValue = document.getElementById("totalWeightValue");
+
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const radius = canvas.width / 2 - 5;
+
+      // Ses efektleri için Audio Context
+      let audioCtx = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return audioCtx;
+      }
+
+      function playTickSound() {
+        try {
+          const ctx = initAudio();
+          const oscillator = ctx.createOscillator();
+          const gainNode = ctx.createGain();
+
+          oscillator.connect(gainNode);
+          gainNode.connect(ctx.destination);
+
+          oscillator.frequency.value = 800;
+          oscillator.type = "sine";
+
+          gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(
+            0.01,
+            ctx.currentTime + 0.05,
+          );
+
+          oscillator.start(ctx.currentTime);
+          oscillator.stop(ctx.currentTime + 0.05);
+        } catch (e) {}
+      }
+
+      function playWinSound() {
+        try {
+          const ctx = initAudio();
+          const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+
+          notes.forEach((freq, i) => {
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+
+            oscillator.frequency.value = freq;
+            oscillator.type = "sine";
+
+            const startTime = ctx.currentTime + i * 0.15;
+            gainNode.gain.setValueAtTime(0.3, startTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.3);
+
+            oscillator.start(startTime);
+            oscillator.stop(startTime + 0.3);
+          });
+        } catch (e) {}
+      }
+
+      // İsim -> renk eşleştirmesi için map
+      const nameColorMap = new Map();
+      let colorIndex = 0;
+
+      function getColorForName(name) {
+        if (!nameColorMap.has(name)) {
+          nameColorMap.set(name, colors[colorIndex % colors.length]);
+          colorIndex++;
+        }
+        return nameColorMap.get(name);
+      }
+
+      nameInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") addName();
+      });
+
+      weightInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") addName();
+      });
+
+      function toggleBulkAdd() {
+        const bulkArea = document.getElementById("bulkAddArea");
+        const toggleBtn = document.querySelector(".btn-bulk-toggle");
+        if (bulkArea.style.display === "none") {
+          bulkArea.style.display = "block";
+          toggleBtn.textContent = "- Toplu Eklemeyi Kapat";
+        } else {
+          bulkArea.style.display = "none";
+          toggleBtn.textContent = "+ Toplu İsim Ekle";
+        }
+      }
+
+      function addBulkNames() {
+        const bulkInput = document.getElementById("bulkInput");
+        const text = bulkInput.value.trim();
+        if (!text) return;
+
+        // Satır ve virgülle ayır
+        const names = text
+          .split(/[\n,]+/)
+          .map((n) => n.trim())
+          .filter((n) => n.length > 0);
+
+        names.forEach((name) => {
+          // Maksimum 20 karakter
+          const truncatedName = name.substring(0, 20);
+          entries.push({ name: truncatedName, weight: 1 });
+        });
+
+        bulkInput.value = "";
+        updateUI();
+
+        // Toplu ekleme alanını kapat
+        toggleBulkAdd();
+      }
+
+      function addName() {
+        const name = nameInput.value.trim();
+        let weight = parseInt(weightInput.value) || 1;
+        weight = Math.max(1, Math.min(10, weight));
+
+        if (name) {
+          entries.push({ name, weight });
+          nameInput.value = "";
+          weightInput.value = "1";
+          nameInput.focus();
+          updateUI();
+        }
+      }
+
+      function removeEntry(index) {
+        entries.splice(index, 1);
+        updateUI();
+      }
+
+      function adjustWeight(index, delta) {
+        const newWeight = entries[index].weight + delta;
+        if (newWeight >= 1 && newWeight <= 10) {
+          entries[index].weight = newWeight;
+          updateUI();
+        }
+      }
+
+      function clearAll() {
+        entries = [];
+        currentRotation = 0;
+        canvas.style.transform = "rotate(0deg)";
+        // Renk eşleştirmesini sıfırla
+        nameColorMap.clear();
+        colorIndex = 0;
+        updateUI();
+      }
+
+      function getTotalWeight() {
+        return entries.reduce((sum, e) => sum + e.weight, 0);
+      }
+
+      function getPercentage(weight) {
+        const total = getTotalWeight();
+        return total > 0 ? ((weight / total) * 100).toFixed(1) : 0;
+      }
+
+      function updateUI() {
+        if (entries.length === 0) {
+          namesList.innerHTML =
+            '<div class="empty-message">Henüz isim eklenmedi</div>';
+          totalWeightDiv.style.display = "none";
+        } else {
+          namesList.innerHTML = entries
+            .map(
+              (entry, i) => `
+                    <div class="name-item">
+                        <span class="color-dot" style="background: ${getColorForName(entry.name)}"></span>
+                        <span class="name-text">${entry.name}</span>
+                        <div class="weight-controls">
+                            <button class="weight-btn" onclick="adjustWeight(${i}, -1)">-</button>
+                            <span class="weight-display">${entry.weight}x (${getPercentage(entry.weight)}%)</span>
+                            <button class="weight-btn" onclick="adjustWeight(${i}, 1)">+</button>
+                        </div>
+                        <button class="delete-btn" onclick="removeEntry(${i})">×</button>
+                    </div>
+                `,
+            )
+            .join("");
+          totalWeightDiv.style.display = "block";
+          totalWeightValue.textContent = getTotalWeight();
+        }
+
+        spinBtn.disabled = entries.length < 2;
+        drawWheel();
+      }
+
+      function drawWheel() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (entries.length === 0) {
+          // Boş çark
+          ctx.beginPath();
+          ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+          ctx.fillStyle = "#2d2d2d";
+          ctx.fill();
+
+          ctx.fillStyle = "#888";
+          ctx.font = "bold 22px Segoe UI";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          // Metni merkez dairenin üstüne yazma, biraz yukarı kaydır
+          ctx.fillText("İsim ekleyin", centerX, centerY - 70);
+          return;
+        }
+
+        const totalWeight = getTotalWeight();
+        let startAngle = -Math.PI / 2; // Yukarıdan başla
+
+        entries.forEach((entry, i) => {
+          const sliceAngle = (entry.weight / totalWeight) * Math.PI * 2;
+          const endAngle = startAngle + sliceAngle;
+
+          // Dilimi çiz
+          ctx.beginPath();
+          ctx.moveTo(centerX, centerY);
+          ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+          ctx.closePath();
+
+          // Gradient dolgu
+          const midAngle = startAngle + sliceAngle / 2;
+          const gradient = ctx.createRadialGradient(
+            centerX,
+            centerY,
+            0,
+            centerX,
+            centerY,
+            radius,
+          );
+          const baseColor = getColorForName(entry.name);
+          gradient.addColorStop(0, lightenColor(baseColor, 20));
+          gradient.addColorStop(0.7, baseColor);
+          gradient.addColorStop(1, darkenColor(baseColor, 20));
+
+          ctx.fillStyle = gradient;
+          ctx.fill();
+
+          // Dilim kenarı
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Metni çiz
+          drawText(entry.name, startAngle, sliceAngle);
+
+          startAngle = endAngle;
+        });
+
+        // Dış çember efekti
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      function drawText(text, startAngle, sliceAngle) {
+        const midAngle = startAngle + sliceAngle / 2;
+
+        // Metin boyutunu dilim boyutuna göre ayarla
+        const maxFontSize = 26;
+        const minFontSize = 14;
+        const angleRatio = sliceAngle / (Math.PI * 2);
+        let fontSize = Math.max(
+          minFontSize,
+          Math.min(maxFontSize, angleRatio * 200),
+        );
+
+        // Metin uzunluğuna göre de ayarla
+        if (text.length > 10) {
+          fontSize = Math.min(fontSize, 20);
+        }
+        if (text.length > 15) {
+          fontSize = Math.min(fontSize, 16);
+        }
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(midAngle);
+
+        // Metni dilimin ortasına yerleştir
+        const textRadius = radius * 0.62;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `bold ${fontSize}px Segoe UI`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // Metin gölgesi
+        ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
+
+        // Metni kısalt gerekirse
+        let displayText = text;
+        const maxWidth = radius * 0.52;
+        if (ctx.measureText(text).width > maxWidth) {
+          while (
+            ctx.measureText(displayText + "...").width > maxWidth &&
+            displayText.length > 0
+          ) {
+            displayText = displayText.slice(0, -1);
+          }
+          displayText += "...";
+        }
+
+        ctx.fillText(displayText, textRadius, 0);
+
+        ctx.restore();
+      }
+
+      function lightenColor(color, percent) {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.min(255, (num >> 16) + amt);
+        const G = Math.min(255, ((num >> 8) & 0x00ff) + amt);
+        const B = Math.min(255, (num & 0x0000ff) + amt);
+        return (
+          "#" + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)
+        );
+      }
+
+      function darkenColor(color, percent) {
+        const num = parseInt(color.replace("#", ""), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.max(0, (num >> 16) - amt);
+        const G = Math.max(0, ((num >> 8) & 0x00ff) - amt);
+        const B = Math.max(0, (num & 0x0000ff) - amt);
+        return (
+          "#" + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1)
+        );
+      }
+
+      function spin() {
+        if (isSpinning || entries.length < 2) return;
+
+        isSpinning = true;
+        spinBtn.disabled = true;
+        canvas.classList.add("spinning");
+
+        // Ağırlıklı rastgele seçim
+        const totalWeight = getTotalWeight();
+        let random = Math.random() * totalWeight;
+        let winnerIndex = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+          random -= entries[i].weight;
+          if (random <= 0) {
+            winnerIndex = i;
+            break;
+          }
+        }
+
+        // Kazanan segmentin açısını hesapla (derece cinsinden)
+        let winnerAngleStart = 0;
+        for (let i = 0; i < winnerIndex; i++) {
+          winnerAngleStart += (entries[i].weight / totalWeight) * 360;
+        }
+        const winnerAngle = (entries[winnerIndex].weight / totalWeight) * 360;
+        const randomOffsetInSlice = Math.random() * winnerAngle;
+        const winnerAngleFromTop = winnerAngleStart + randomOffsetInSlice;
+
+        const extraSpins = 5 + Math.floor(Math.random() * 4);
+        const targetAngle = (360 - winnerAngleFromTop + 360) % 360;
+
+        const normalizedCurrent = currentRotation % 360;
+        let finalRotation =
+          currentRotation - normalizedCurrent + 360 * extraSpins + targetAngle;
+
+        if (finalRotation <= currentRotation) {
+          finalRotation += 360;
+        }
+
+        const startRotation = currentRotation;
+        const totalRotationDeg = finalRotation - startRotation;
+        const duration = 4000;
+        const startTime = performance.now();
+
+        // Dilim sınırlarını hesapla
+        const segmentAngles = [];
+        let cumAngle = 0;
+        entries.forEach((entry) => {
+          const angle = (entry.weight / totalWeight) * 360;
+          segmentAngles.push(cumAngle);
+          cumAngle += angle;
+        });
+
+        let lastSegmentIndex = -1;
+        const pointer = document.querySelector(".pointer");
+
+        // Animasyon fonksiyonu - çarkın gerçek pozisyonunu takip et
+        function animateTick(currentTime) {
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+
+          // CSS'in cubic-bezier(0.17, 0.67, 0.12, 0.99) eğrisini taklit et
+          const easeOut = 1 - Math.pow(1 - progress, 3);
+          const currentAngle = startRotation + totalRotationDeg * easeOut;
+          const normalizedAngle = ((currentAngle % 360) + 360) % 360;
+
+          // Hangi dilimde olduğunu bul
+          let currentSegment = 0;
+          for (let i = segmentAngles.length - 1; i >= 0; i--) {
+            if (normalizedAngle >= segmentAngles[i]) {
+              currentSegment = i;
+              break;
+            }
+          }
+
+          // Yeni dilime geçtiyse ses çal ve ok titrет
+          if (currentSegment !== lastSegmentIndex && lastSegmentIndex !== -1) {
+            playTickSound();
+            // Ok titremesi
+            pointer.classList.remove("tick");
+            void pointer.offsetWidth; // Reflow tetikle
+            pointer.classList.add("tick");
+          }
+          lastSegmentIndex = currentSegment;
+
+          if (progress < 1) {
+            requestAnimationFrame(animateTick);
+          }
+        }
+
+        // İlk tick
+        playTickSound();
+        requestAnimationFrame(animateTick);
+
+        currentRotation = finalRotation;
+        canvas.style.transform = `rotate(${finalRotation}deg)`;
+
+        setTimeout(() => {
+          canvas.classList.remove("spinning");
+          pointer.classList.remove("tick");
+          isSpinning = false;
+          spinBtn.disabled = false;
+          showResult(entries[winnerIndex].name);
+        }, duration);
+      }
+
+      function showResult(winner) {
+        winnerNameEl.textContent = winner;
+        resultModal.style.display = "flex";
+        playWinSound();
+        createConfetti();
+      }
+
+      function closeModal() {
+        resultModal.style.display = "none";
+      }
+
+      function createConfetti() {
+        const confettiColors = [
+          "#e94560",
+          "#00d9ff",
+          "#f39c12",
+          "#2ecc71",
+          "#9b59b6",
+          "#ff6b6b",
+        ];
+
+        for (let i = 0; i < 100; i++) {
+          setTimeout(() => {
+            const confetti = document.createElement("div");
+            confetti.className = "confetti";
+            confetti.style.left = Math.random() * 100 + "vw";
+            confetti.style.background =
+              confettiColors[Math.floor(Math.random() * confettiColors.length)];
+            confetti.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
+            confetti.style.width = Math.random() * 10 + 5 + "px";
+            confetti.style.height = Math.random() * 10 + 5 + "px";
+            confetti.style.animationDuration = Math.random() * 2 + 2 + "s";
+            document.body.appendChild(confetti);
+
+            setTimeout(() => confetti.remove(), 4000);
+          }, i * 30);
+        }
+      }
+
+      // Initialize
+      updateUI();
+    </script>
+  </body>
+</html>
